@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Premiere Pro AI Auto Cut — 한눈에 보기</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Segoe UI",Roboto,sans-serif;color:var(--text);background:var(--canvas);-webkit-font-smoothing:antialiased;overflow:hidden;font-size:14px;line-height:1.5;word-break:keep-all}
+:root{--text:#111827;--text2:#4b5563;--text3:#8b93a1;--border:#e5e7eb;--border-strong:#d1d5db;--white:#fff;--canvas:#eef0f3;--accent:#2f5bea;--accent-soft:#eaf0ff}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+
+/* 상단 바 */
+.bar{display:flex;align-items:center;gap:12px;height:56px;flex-shrink:0;padding:0 12px;background:var(--white);border-bottom:1px solid var(--border)}
+.bar .home{display:inline-flex;align-items:center;height:36px;padding:0 12px;border:1px solid var(--border-strong);border-radius:8px;background:var(--white);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;flex-shrink:0}
+.bar .home:hover{background:#f6f7f9}
+.bar h1{margin:0;font-size:16px;font-weight:700;min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar h1 span{margin-left:8px;font-size:14px;font-weight:400;color:var(--text2)}
+.zoom{display:flex;align-items:center;flex-shrink:0;border:1px solid var(--border-strong);border-radius:8px;background:var(--white);overflow:hidden}
+.zoom button{height:36px;min-width:36px;padding:0 8px;border:0;background:none;font-size:16px;font-weight:600}
+.zoom button:hover{background:#f6f7f9}
+.zoom #zoomv{width:48px;text-align:center;font-size:12px;color:var(--text2);font-variant-numeric:tabular-nums}
+.zoom #fit{border-left:1px solid var(--border-strong);padding:0 12px;font-size:14px}
+
+/* 소개 */
+.intro{flex-shrink:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 16px;background:var(--white);border-bottom:1px solid var(--border);font-size:13px;line-height:1.5}
+.intro .name{font-weight:700;font-size:14px}
+.intro .one{color:var(--text)}
+.intro .notice{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#fff7e6;border:1px solid #f5d48a;color:#7a5200;font-weight:600;font-size:12px}
+.intro .tech{display:flex;flex-wrap:wrap;gap:4px}
+.chip{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;border:1px solid var(--border-strong);background:#f6f7f9;color:var(--text2);font-size:11px;font-weight:600;white-space:nowrap}
+
+/* 범례 */
+.legend{flex-shrink:0;display:flex;align-items:center;gap:6px 16px;overflow-x:auto;padding:8px 16px;background:var(--white);border-bottom:1px solid var(--border);font-size:12px;color:var(--text2);white-space:nowrap}
+.legend b{color:var(--text);font-weight:600}
+.legend .item{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+.legend .dash{display:inline-block;width:22px;height:14px;border:1.5px dashed var(--text3);border-radius:4px}
+.tag{display:inline-flex;align-items:center;flex-shrink:0;padding:2px 8px;border-radius:999px;border:1px solid;font-size:11px;font-weight:600;white-space:nowrap}
+.tag.t1{background:#eef2ff;border-color:#c7d2fe;color:#3730a3}
+.tag.t2{background:#fff4e8;border-color:#fbd0a5;color:#9a4a00}
+.tag.t3{background:#e9f9ef;border-color:#a7e3bd;color:#126b36}
+.tag.tn{background:#f3f4f6;border-color:#d7dbe0;color:#4b5563}
+
+/* 본문 */
+.main{flex:1;min-height:0;display:flex}
+.toc{width:240px;flex-shrink:0;display:flex;flex-direction:column;gap:2px;padding:8px 12px;background:var(--white);border-right:1px solid var(--border);overflow-y:auto}
+.toc p{margin:0;padding:6px 8px 8px;font-size:12px;font-weight:600;color:var(--text3)}
+.toc button{display:flex;align-items:center;gap:8px;flex-shrink:0;padding:7px 12px;border:1px solid transparent;border-radius:8px;background:none;text-align:left;font-size:14px}
+.toc button:hover,.toc button.on{background:#f3f4f6}
+.toc .no{font-size:12px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.toc .cnt{margin-left:auto;padding-left:8px;font-size:12px;color:var(--text3);font-variant-numeric:tabular-nums}
+.vp{position:relative;flex:1;min-width:0;min-height:0;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.vp.dragging{cursor:grabbing}
+.board{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+
+/* 구역 */
+.sec{position:absolute;border:2px solid var(--border-strong);border-radius:48px;background:rgba(255,255,255,.6)}
+.sec h2{position:absolute;bottom:100%;left:24px;margin:0 0 16px;display:flex;align-items:baseline;gap:.4em;font-size:40px;line-height:1.2;font-weight:700;white-space:nowrap}
+.sec h2 .no{color:var(--accent)}
+.sec .sdesc{position:absolute;top:36px;left:64px;right:64px;margin:0;font-size:calc(20px * var(--db,1));line-height:1.4;color:var(--text2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sec svg{position:absolute;left:0;top:0;pointer-events:none;color:#8b93a1}
+.elabel{position:absolute;transform:translate(-50%,-50%);max-width:180px;padding:2px 6px;border:1px solid var(--border);border-radius:6px;background:var(--white);font-size:calc(12px * var(--xb,1));line-height:1.35;font-weight:600;text-align:center;color:var(--text);pointer-events:none}
+
+/* 화면 카드 */
+.card{position:absolute;display:flex;flex-direction:column;text-align:left;cursor:pointer;outline:none}
+.card .head{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding-bottom:10px}
+.card .tags{display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap}
+.card .tags .tag{font-size:calc(11px * var(--xb,1))}
+.card .title{font-size:calc(16px * var(--xb,1));font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .frame{display:block;width:100%;flex-shrink:0;overflow:hidden;border:3px solid var(--fc,#9aa3b2);border-radius:14px;background:#fff;box-shadow:0 4px 10px rgba(17,24,39,.10);transition:box-shadow .15s}
+.card:hover .frame,.card:focus-visible .frame{box-shadow:0 14px 30px rgba(17,24,39,.22)}
+.card:focus-visible .frame{outline:3px solid var(--accent);outline-offset:3px}
+.card .frame img{display:block;width:100%;height:100%;object-fit:cover}
+.card .desc{padding-top:6px;font-size:calc(13px * min(var(--xb,1),1.25));line-height:1.35;color:var(--text2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card.ghost .frame{border-style:dashed;border-color:#aab1bd;box-shadow:none}
+.card.ghost .frame>*{opacity:.45}
+.card.ghost .title{color:var(--text2)}
+.card.flash .frame{animation:flash 1.6s ease-out}
+@keyframes flash{0%,60%{box-shadow:0 0 0 10px color-mix(in srgb,var(--accent) 45%,transparent)}100%{box-shadow:0 4px 10px rgba(17,24,39,.10)}}
+.fc1{--fc:#6366f1}.fc2{--fc:#f08a24}.fc3{--fc:#22a559}.fcn{--fc:#9aa3b2}
+
+/* 확대 창 */
+.dlg{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.6)}
+.dlg[hidden]{display:none}
+.dlg-box{display:flex;gap:32px;width:100%;max-width:980px;max-height:100%;padding:32px;border-radius:24px;background:var(--white);box-shadow:0 30px 80px rgba(0,0,0,.35);overflow:hidden}
+.dlg-screen{flex-shrink:0;overflow-y:auto;max-height:calc(100vh - 96px);border:4px solid var(--fc,#9aa3b2);border-radius:20px;background:#fff}
+.dlg-screen img{display:block;width:100%;height:auto}
+.dlg-info{display:flex;flex-direction:column;min-width:0;flex:1;overflow-y:auto}
+.dlg-info .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--text2)}
+.dlg-info h2{margin:12px 0 0;font-size:24px;line-height:1.3;font-weight:700}
+.dlg-info .d1{margin:8px 0 0;font-size:14px;line-height:1.6}
+.dlg-info .d2{margin:6px 0 0;font-size:12px;line-height:1.6;color:var(--text2)}
+.dlg-info h3{margin:22px 0 0;font-size:12px;font-weight:600;color:var(--text3)}
+.dlg-info .way{display:flex;align-items:center;gap:8px;width:100%;margin-top:6px;padding:8px 12px;border:1px solid var(--border);border-radius:12px;background:var(--white);text-align:left;font-size:14px}
+.dlg-info .way:hover{background:#f6f7f9}
+.dlg-info .way .lb{flex-shrink:0;max-width:60%;padding:2px 6px;border-radius:6px;background:#eef0f3;font-size:12px;font-weight:600;color:var(--text2)}
+.dlg-info .way .to{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dlg-info .none{margin:6px 0 0;font-size:13px;color:var(--text3)}
+.dlg-info ul.src{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.dlg-info ul.src li{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:var(--text2);word-break:break-all}
+.dlg-info .acts{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:24px}
+.dlg-info .acts button{height:44px;border:1px solid var(--border-strong);border-radius:12px;background:var(--white);font-size:14px;font-weight:600}
+.dlg-info .acts button:hover{background:#f6f7f9}
+.dlg-close{position:absolute;top:16px;right:16px;width:40px;height:40px;border:0;border-radius:999px;background:var(--white);font-size:20px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+/* 가로 화면(스크린샷)용: 위아래로 쌓는 배치 */
+.dlg-box.stack{flex-direction:column;gap:20px;max-width:920px;overflow-y:auto}
+.dlg-box.stack .dlg-screen{width:100%;max-height:none;overflow:hidden}
+.dlg-box.stack .dlg-info{overflow:visible;flex:none}
+.dlg-box.stack .ways{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+.dlg-box.stack .acts{margin-top:8px}
+
+@media (max-width:899px){
+  .bar h1 span{display:none}
+  .bar .home .long{display:none}
+  .main{flex-direction:column}
+  .toc{width:auto;flex-direction:row;gap:6px;padding:8px 12px;border-right:0;border-bottom:1px solid var(--border);overflow-x:auto;overflow-y:hidden}
+  .toc p{display:none}
+  .toc button{border-color:var(--border);padding:5px 12px;white-space:nowrap}
+  .toc .cnt{display:none}
+  .intro{padding:8px 12px;font-size:12px}
+  .intro .tech{display:none}
+  .legend{padding:6px 12px}
+  .dlg{padding:0;align-items:stretch}
+  .dlg-box,.dlg-box.stack{flex-direction:column;gap:20px;max-width:none;padding:60px 20px 20px;border-radius:0;overflow-y:auto}
+  .dlg-screen{align-self:center;max-height:none;overflow:hidden}
+  .dlg-box.stack .dlg-screen{align-self:stretch}
+  .dlg-info{overflow:visible;flex:none}
+  .dlg-box.stack .ways{grid-template-columns:1fr}
+  .dlg-close{top:10px;right:10px}
+}
+@media (min-width:900px){.bar .home .short{display:none}}
+@media (max-width:479px){.zoom #zoomv{display:none}.bar{gap:8px;padding:0 8px}.bar .home{padding:0 10px}}
+
+:root{--accent:#2f6fed}
+/* 원본: app/cep-panel/src/styles/global.css 를 .cep 아래로 한정하여 옮김 */
+.cep{--bg-primary:#232323;--bg-secondary:#2d2d2d;--bg-tertiary:#3a3a3a;--bg-hover:#4a4a4a;--text-primary:#e0e0e0;--text-secondary:#a0a0a0;--text-disabled:#666;--border-color:#4a4a4a;--accent-blue:#0a84ff;--accent-green:#30d158;--accent-red:#ff453a;--accent-orange:#ff9f0a;--accent-purple:#bf5af2;
+  position:relative;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:12px;line-height:1.4;background:var(--bg-primary);color:var(--text-primary);text-align:left;white-space:normal}
+.cep *{margin:0;padding:0;box-sizing:border-box}
+.cep .panel-container{display:flex;flex-direction:column;min-height:600px;padding:12px;gap:12px}
+.cep .section{background:var(--bg-secondary);border-radius:6px;padding:12px}
+.cep .section-title{font-size:11px;font-weight:600;text-transform:uppercase;color:var(--text-secondary);margin-bottom:8px;letter-spacing:.5px}
+.cep input[type=number],.cep textarea{display:block;width:100%;padding:8px 10px;background:var(--bg-tertiary);border:1px solid var(--border-color);border-radius:4px;color:var(--text-primary);font-size:12px;font-family:inherit;outline:none}
+.cep textarea{resize:none;min-height:60px}
+.cep textarea::placeholder{color:var(--text-disabled)}
+.cep label{display:block;font-size:11px;color:var(--text-secondary);margin-bottom:4px}
+.cep button{padding:8px 16px;border-radius:4px;font-size:12px;font-weight:500;font-family:inherit;border:none;outline:none;cursor:default}
+.cep button:disabled{opacity:.5}
+.cep .btn-primary{background:var(--accent-blue);color:#fff}
+.cep .btn-secondary{background:var(--bg-tertiary);color:var(--text-primary);border:1px solid var(--border-color)}
+.cep .btn-warning{background:var(--accent-orange);color:#000}
+.cep .button-group{display:flex;gap:8px}
+.cep .button-group button{flex:1}
+.cep .file-input-wrapper{position:relative;display:flex;gap:8px}
+.cep .file-path{flex:1;min-width:0;background:var(--bg-tertiary);border:1px solid var(--border-color);border-radius:4px;padding:8px 10px;color:var(--text-secondary);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cep .slider-container{display:flex;align-items:center;gap:12px}
+.cep .slider{flex:1;position:relative;height:4px;background:var(--bg-tertiary);border-radius:2px}
+.cep .slider i{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;background:var(--accent-blue);border-radius:50%}
+.cep .slider-value{min-width:50px;text-align:right;font-size:12px;color:var(--text-primary)}
+.cep .segment-table{width:100%;border-collapse:collapse;font-size:11px}
+.cep .segment-table th,.cep .segment-table td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--border-color)}
+.cep .segment-table th{background:var(--bg-tertiary);font-weight:600;color:var(--text-secondary);text-transform:uppercase;font-size:10px;letter-spacing:.5px}
+.cep .label-tag{display:inline-block;padding:2px 6px;border-radius:3px;font-size:10px;font-weight:500;text-transform:uppercase}
+.cep .label-hook{background:rgba(191,90,242,.3);color:var(--accent-purple)}
+.cep .label-payoff{background:rgba(100,255,100,.3);color:#64ff64}
+.cep .label-conflict{background:rgba(255,100,100,.3);color:#ff6464}
+.cep .label-misc{background:rgba(160,160,160,.3);color:var(--text-secondary)}
+.cep .status-bar{display:flex;align-items:center;gap:8px;padding:8px;background:var(--bg-tertiary);border-radius:4px;font-size:11px}
+.cep .status-indicator{width:8px;height:8px;border-radius:50%}
+.cep .status-indicator.success{background:var(--accent-green)}
+.cep .status-indicator.error{background:var(--accent-red)}
+.cep .status-indicator.loading{background:var(--accent-orange)}
+.cep .truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cep .error-message{padding:8px 12px;background:rgba(255,69,58,.2);border:1px solid var(--accent-red);border-radius:4px;color:var(--accent-red);font-size:11px}
+.cep .success-message{padding:8px 12px;background:rgba(48,209,88,.2);border:1px solid #30d158;border-radius:4px;color:#30d158;font-size:11px;margin-bottom:8px}
+.cep .transcript-preview{max-height:150px;overflow:hidden;background:var(--bg-tertiary);border-radius:4px;padding:8px;font-size:11px;line-height:1.5;color:var(--text-secondary)}
+.cep .summary-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cep .stat-item{text-align:center;padding:8px;background:var(--bg-tertiary);border-radius:4px}
+.cep .stat-value{font-size:16px;font-weight:600;color:var(--text-primary)}
+.cep .stat-label{font-size:10px;color:var(--text-secondary);text-transform:uppercase;margin-top:2px}
+.cep .check{display:inline-block;width:13px;height:13px;border-radius:3px;background:var(--accent-blue);position:relative;flex-shrink:0}
+.cep .check::after{content:"";position:absolute;left:4px;top:1px;width:3px;height:7px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.cep .check.off{background:#fff;border:1px solid #767676}
+.cep .check.off::after{display:none}
+/* alert·confirm 대화상자: 호스트가 그리는 창이므로 모양은 근사치 */
+.cep .sys-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.cep .sys-dialog{position:absolute;left:20px;right:20px;top:170px;padding:16px;border-radius:10px;background:#f4f4f5;color:#1c1c1e;box-shadow:0 16px 40px rgba(0,0,0,.55);font-size:12px;line-height:1.5}
+.cep .sys-dialog .kind{font-size:10px;color:#6b7280;margin-bottom:6px;font-family:ui-monospace,Menlo,monospace}
+.cep .sys-dialog .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.cep .sys-dialog .btns span{display:inline-block;min-width:64px;padding:5px 12px;border-radius:6px;border:1px solid #c9c9ce;background:#fff;text-align:center;font-size:12px}
+.cep .sys-dialog .btns span.pri{background:#0a84ff;border-color:#0a84ff;color:#fff}
+
+</style>
+</head>
+<body>
+<div class="app">
+<header class="bar">
+<a class="home" href="../"><span class="long">← 사이드 프로젝트</span><span class="short">← 홈</span></a>
+<h1>한눈에 보기<span id="counts"></span></h1>
+<div class="zoom"><button type="button" id="zout" aria-label="축소">−</button><span id="zoomv">100%</span><button type="button" id="zin" aria-label="확대">+</button><button type="button" id="fit">전체 맞춤</button></div>
+</header>
+<section class="intro" aria-label="프로젝트 소개">
+<span class="name">Premiere Pro AI Auto Cut</span><span class="one">SRT 자막을 LLM으로 분석하여 남길 구간을 정하고, 타임라인에 마커나 컷 편집으로 적용하는 Adobe Premiere Pro 플러그인</span>
+<span class="notice">실제 동작이 아니라 화면 구성을 보여 주는 페이지입니다</span>
+<span class="tech"><span class="chip">TypeScript</span><span class="chip">React (CEP 패널)</span><span class="chip">Node.js · Express</span><span class="chip">ExtendScript</span><span class="chip">LLM API</span><span class="chip">Whisper</span></span>
+</section>
+<div class="legend"><b>범례</b><span class="item"><span class="tag t1">CEP 패널</span>React로 만든 확장 패널의 상태별 화면</span><span class="item"><span class="tag t2">시스템 대화상자</span>alert·confirm 창 (모양은 근사치)</span><span class="item"><span class="tag t3">기능 브랜치</span>feature/whisper-transcription 브랜치의 화면</span><span class="item">A → B 화살표의 글자는 화면을 넘기는 동작</span><span class="item"><span class="dash"></span>점선은 다른 구역에 있는 화면</span></div>
+<div class="main"><nav class="toc" id="toc" aria-label="구역 목차"></nav><div class="vp" id="vp"><div class="board" id="board"></div></div></div>
+</div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" hidden></div>
+<script>
+(function () {
+  'use strict';
+  // ── 예시 데이터 ──────────────────────────────────────
+  // 자막의 내용은 사용자가 불러오는 데이터이므로 "예시 자막 문장 N"으로 표시한다.
+  // 분석 결과는 원본의 Mock 어댑터(app/ai-service/src/llm/mock-adapter.ts)의 규칙을 그대로 옮겨 계산한다.
+  function formatDuration(t) { // app/shared/src/time-utils.ts
+    var h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = Math.floor(t % 60);
+    return h > 0 ? h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') : m + ':' + String(s).padStart(2, '0');
+  }
+  var DUR = [17, 19, 16, 18, 20, 15], entries = [], t = 0;
+  for (var i = 0; i < 24; i++) { var d = DUR[i % 6]; entries.push({ index: i + 1, startSec: t, endSec: t + d, text: '예시 자막 문장 ' + (i + 1) }); t += d + 2.5; }
+  var totalDurationSec = entries[entries.length - 1].endSec;
+  var TARGET = 180;
+  function mockAnalyze() {
+    var scored = entries.map(function (e) {
+      var score = 0;
+      if (e.index <= 3) score += 30;
+      if (e.index >= entries.length - 3) score += 20;
+      if (e.text.indexOf('?') >= 0) score += 15;
+      if (e.text.split(/\s+/).length > 10) score += 10;
+      var dur = e.endSec - e.startSec; if (dur > 3) score += 5; if (dur < 1) score -= 5;
+      return { e: e, score: Math.max(0, score) };
+    });
+    scored.sort(function (a, b) { return b.score - a.score; });
+    var sel = [], sum = 0;
+    for (var k = 0; k < scored.length; k++) {
+      var e = scored[k].e, dur = e.endSec - e.startSec;
+      if (sum + dur <= TARGET * 1.1) { sel.push(e); sum += dur; }
+      if (sum >= TARGET) break;
+    }
+    sel.sort(function (a, b) { return a.startSec - b.startSec; });
+    return sel.map(function (e, idx) {
+      var label = 'misc';
+      if (idx === 0) label = 'hook'; else if (idx === sel.length - 1) label = 'payoff'; else if (e.text.indexOf('?') >= 0) label = 'conflict';
+      return { startSec: e.startSec, endSec: e.endSec, label: label, reason: 'Contains: "' + e.text.substring(0, 50) + '..."' };
+    });
+  }
+  var SEGMENTS = mockAnalyze();
+  var SEG_TOTAL = SEGMENTS.reduce(function (s, x) { return s + (x.endSec - x.startSec); }, 0);
+  var LABEL_NAMES = { hook: 'Hook', conflict: 'Conflict', payoff: 'Payoff', misc: 'Misc' };
+  var PRESETS = ['훅-전개-결론', '하이라이트', '요약본', '클립용'];
+  var PRESET_VALUE = '훅-전개-결론 구조로 재구성. 군더더기 제거하고 핵심 내용만 남기기';
+  var SRT_PATH = '/Users/me/Movies/example.srt';
+
+  // ── 패널 그리기 (원본 컴포넌트의 마크업을 그대로 따름) ──
+  function statusBar(st) {
+    var h = '';
+    if (st.error) h += '<div class="error-message" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;align-items:center"><span>' + st.error + '</span><span style="padding:0 4px">×</span></div></div>';
+    if (st.success) h += '<div class="success-message">' + st.success + '</div>';
+    var cls = { connected: 'success', error: 'error', checking: 'loading' }[st.status];
+    var txt = { connected: 'Connected', error: 'Disconnected', checking: 'Checking...' }[st.status];
+    h += '<div class="status-bar"><div class="status-indicator ' + cls + '"></div><span>AI Service: ' + txt + '</span>' + (st.status === 'connected' ? '<span style="margin-left:auto;color:#666">mock/default</span>' : '') + '</div>';
+    return '<div>' + h + '</div>';
+  }
+  function mediaSelector(st) {
+    var m = st.media, inner, btn = 'Browse', dis = '';
+    if (m === 'busy') { inner = '<span style="color:#ff9f0a">AI가 음성을 분석 중...</span>'; btn = '처리중...'; dis = ' disabled'; }
+    else if (m === 'done') inner = '<span style="color:#30d158">✓ example.mp4</span>';
+    else inner = 'MP4, MOV, MP3, M4A, WAV 파일 선택...';
+    return '<div class="section"><div class="section-title">🎙️ 음성/영상 파일로 자막 생성 (Whisper AI)</div><div class="file-input-wrapper"><div class="file-path" style="font-size:11px">' + inner + '</div><button class="btn-secondary"' + dis + '>' + btn + '</button></div><div style="font-size:10px;color:#666;margin-top:4px">OpenAI Whisper를 사용하여 음성을 자막으로 변환합니다</div></div>';
+  }
+  function fileSelector(st) {
+    return '<div class="section"><div class="section-title">SRT 파일 선택</div><div class="file-input-wrapper"><div class="file-path">' + (st.srt ? (st.branch === 'whisper' ? 'example.srt' : SRT_PATH) : 'SRT 파일을 선택하세요...') + '</div><button class="btn-secondary">Browse</button></div></div>';
+  }
+  function transcript() {
+    var rows = entries.slice(0, 20).map(function (e) { return '<div style="margin-bottom:4px"><span style="color:#0a84ff;margin-right:8px">[' + formatDuration(e.startSec) + ']</span><span>' + e.text + '</span></div>'; }).join('');
+    return '<div class="section"><div class="section-title">Transcript Preview (' + entries.length + ' entries, ' + formatDuration(totalDurationSec) + ')</div><div class="transcript-preview">' + rows + '<div style="color:#666;margin-top:8px">... and ' + (entries.length - 20) + ' more entries</div></div></div>';
+  }
+  function modeSelector(st) {
+    var sil = st.mode === 'silence-removal';
+    return '<div class="section"><div class="section-title">편집 모드</div><div style="display:flex;gap:8px"><button class="' + (sil ? 'btn-primary' : 'btn-secondary') + '" style="flex:1;font-size:11px;padding:8px 4px">🔇 공백 제거</button><button class="' + (sil ? 'btn-secondary' : 'btn-primary') + '" style="flex:1;font-size:11px;padding:8px 4px">✂️ 커스텀 편집</button></div><div style="font-size:10px;color:#888;margin-top:6px">' + (sil ? '모든 음성을 유지하고 말 사이 공백(최대 1.5초)만 제거합니다.' : 'AI가 중복/불필요한 내용을 분석하여 편집 구간을 추천합니다.') + '</div></div>';
+  }
+  function promptInput(st) {
+    var max = Math.max(totalDurationSec, 60), pct = ((TARGET - 10) / (max - 10) * 100).toFixed(1);
+    var adv = '<div style="margin-top:8px;color:#a0a0a0;font-size:11px">' + (st.advanced ? '▼' : '▶') + ' 고급 설정</div>';
+    if (st.advanced) adv += '<div style="margin-top:8px;display:flex;gap:12px;flex-wrap:wrap">' +
+      '<div style="flex:1 1 45%;min-width:100px"><label>최소 구간 길이 (초)</label><input type="number" value="3" readonly tabindex="-1"></div>' +
+      '<div style="flex:1 1 45%;min-width:100px"><label>최소 구간 개수</label><input type="number" value="' + (st.branch === 'whisper' ? 20 : 3) + '" readonly tabindex="-1"></div>' +
+      '<div style="flex:1 1 45%;min-width:100px"><label>최소 간격 (초)</label><input type="number" value="0.5" readonly tabindex="-1"></div></div>';
+    return '<div class="section"><div class="section-title">편집 설정</div>' +
+      '<div style="margin-bottom:12px"><label>목표 길이</label><div class="slider-container"><div class="slider"><i style="left:' + pct + '%"></i></div><span class="slider-value">' + formatDuration(TARGET) + '</span></div></div>' +
+      '<div style="margin-bottom:12px"><label>편집 프롬프트</label><textarea rows="3" readonly tabindex="-1" placeholder="예: 3분, 훅-전개-결론, 군더더기 제거...">' + (st.prompt ? PRESET_VALUE : '') + '</textarea></div>' +
+      '<div style="margin-bottom:12px"><label>프리셋</label><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">' + PRESETS.map(function (p) { return '<button class="btn-secondary" style="padding:4px 8px;font-size:10px">' + p + '</button>'; }).join('') + '</div></div>' + adv + '</div>';
+  }
+  function segmentList() {
+    var rows = SEGMENTS.map(function (s, i) { return '<tr><td>' + (i + 1) + '</td><td>' + formatDuration(s.startSec) + '</td><td>' + formatDuration(s.endSec) + '</td><td><span class="label-tag label-' + s.label + '">' + LABEL_NAMES[s.label] + '</span></td><td class="truncate" style="max-width:150px">' + s.reason.replace(/"/g, '&quot;') + '</td></tr>'; }).join('');
+    return '<div class="section"><div class="section-title">분석 결과</div>' +
+      '<div class="summary-stats" style="margin-bottom:12px"><div class="stat-item"><div class="stat-value">' + SEGMENTS.length + '</div><div class="stat-label">구간</div></div><div class="stat-item"><div class="stat-value">' + formatDuration(SEG_TOTAL) + '</div><div class="stat-label">총 길이</div></div><div class="stat-item"><div class="stat-value">' + formatDuration(TARGET) + '</div><div class="stat-label">목표</div></div></div>' +
+      '<div style="padding:8px;background:#2d2d2d;border-radius:4px;margin-bottom:12px;font-size:11px;color:#a0a0a0">Generated using fallback heuristic analysis (no LLM)</div>' +
+      '<div style="max-height:200px;overflow:hidden"><table class="segment-table"><thead><tr><th>#</th><th>Start</th><th>End</th><th>Label</th><th>Reason</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+  }
+  function actions(st) {
+    var canAnalyze = st.branch === 'whisper' && st.mode === 'silence-removal' ? st.srt : (st.srt && st.prompt);
+    var canApply = !!st.result && !st.applying;
+    return '<div class="section"><div class="section-title">작업</div>' +
+      '<button class="btn-primary" style="width:100%;margin-bottom:8px"' + (!canAnalyze || st.analyzing ? ' disabled' : '') + '>' + (st.analyzing ? 'Analyzing...' : 'Analyze (추천 생성)') + '</button>' +
+      '<div class="button-group" style="margin-bottom:8px"><button class="btn-secondary"' + (canApply ? '' : ' disabled') + '>Preview Apply (마커)</button><button class="btn-warning"' + (canApply ? '' : ' disabled') + '>Hard Apply (컷)</button></div>' +
+      '<div style="display:flex;align-items:center;gap:6px"><span class="check' + (st.noDuplicate ? ' off' : '') + '"></span><span style="font-size:11px;color:#a0a0a0">Hard Apply 시 시퀀스 복제 (안전 모드)</span></div></div>';
+  }
+  function overlay(st) {
+    if (!st.dialog) return '';
+    var o = st.dialog, btns = o.kind === 'confirm' ? '<span>취소</span><span class="pri">확인</span>' : '<span class="pri">확인</span>';
+    return '<div class="sys-backdrop"></div><div class="sys-dialog"><div class="kind">' + (o.kind === 'confirm' ? 'window.confirm' : 'alert') + '</div><div>' + o.text + '</div><div class="btns">' + btns + '</div></div>';
+  }
+  function panel(st) {
+    var h = '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:14px;font-weight:600">AI Auto Cut</div><span style="font-size:10px;color:#666">v1.0.0</span></div>';
+    h += statusBar(st);
+    if (st.branch === 'whisper') h += mediaSelector(st);
+    h += fileSelector(st);
+    if (st.srt) h += transcript();
+    if (st.srt && st.branch === 'whisper') h += modeSelector(st);
+    if (st.srt && (st.branch !== 'whisper' || st.mode === 'custom')) h += promptInput(st);
+    if (st.result) h += segmentList();
+    h += actions(st);
+    h += '<div style="margin-top:auto;text-align:center;font-size:10px;color:#444">Premiere Pro AI Auto Cut Plugin</div>';
+    return '<div class="cep"><div class="panel-container">' + h + '</div>' + overlay(st) + '</div>';
+  }
+
+  // ── 화면 정의 ────────────────────────────────────────
+  var P = { t: 'CEP 패널', c: 't1' }, S = { t: '시스템 대화상자', c: 't2' }, B = { t: '기능 브랜치', c: 't3' };
+  var CEP = 'app/cep-panel/src/';
+  var loaded = { status: 'connected', srt: true };
+  var withPrompt = { status: 'connected', srt: true, prompt: true, advanced: true };
+  var withResult = { status: 'connected', srt: true, prompt: true, result: true };
+  function mix(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b) o[k] = b[k]; return o; }
+  var N = SEGMENTS.length;
+
+  window.OV = {
+    frame: { w: 320, kind: 'html', minH: 600, anchorH: 520, dialog: 'side' },
+    render: function (s) { return panel(s.st); },
+    rows: [['start', 'srt', 'analyze'], ['apply', 'whisper']],
+    sections: [
+      {
+        id: 'start', no: '01', title: '패널 열기와 AI Service 연결',
+        desc: 'Premiere Pro의 Window → Extensions → AI Auto Cut으로 패널을 열면, 패널이 로컬 AI Service의 상태를 확인합니다.',
+        screens: [
+          { id: 'checking', col: 0, row: 0, title: '연결 확인 중', tags: [P], st: { status: 'checking' },
+            desc: '패널을 열면 AI Service의 /health를 호출하고, 응답을 받기 전까지 Checking...을 표시합니다.',
+            note: '패널의 기본 크기는 320×600입니다(CSXS/manifest.xml). 이 페이지에서는 내용 전체가 보이도록 화면을 아래로 펼쳐서 보여 줍니다.',
+            src: [CEP + 'App.tsx', CEP + 'components/StatusBar.tsx', CEP + 'lib/api.ts', 'app/cep-panel/CSXS/manifest.xml', CEP + 'styles/global.css'] },
+          { id: 'empty', col: 1, row: 0, title: '초기 화면 (연결됨)', tags: [P], st: { status: 'connected' },
+            desc: '연결되면 LLM 제공자와 모델(기본값 mock/default)을 함께 표시합니다. SRT를 고르기 전에는 작업 버튼이 모두 비활성 상태입니다.',
+            src: [CEP + 'App.tsx', CEP + 'components/StatusBar.tsx', CEP + 'components/FileSelector.tsx', CEP + 'components/ActionButtons.tsx', 'app/ai-service/src/index.ts'] },
+          { id: 'disconnected', col: 1, row: 1, title: '연결 끊김', tags: [P], st: { status: 'error' },
+            desc: 'AI Service가 응답하지 않으면 Disconnected를 표시합니다. 연결 상태는 30초마다 다시 확인합니다.',
+            src: [CEP + 'components/StatusBar.tsx', CEP + 'lib/api.ts'] },
+          { id: 'g-loaded', ghost: 'loaded', col: 2, row: 0 }
+        ],
+        edges: [
+          { from: 'checking', to: 'empty', label: '/health 응답 정상' },
+          { from: 'checking', to: 'disconnected', label: '/health 응답 없음' },
+          { from: 'disconnected', to: 'empty', label: '30초마다 다시 확인' },
+          { from: 'empty', to: 'g-loaded', label: 'Browse로 SRT 선택' }
+        ]
+      },
+      {
+        id: 'srt', no: '02', title: '자막 불러오기와 편집 설정',
+        desc: 'Premiere Pro에서 내보낸 SRT 자막을 불러오고, 목표 길이와 편집 프롬프트를 정합니다.',
+        screens: [
+          { id: 'g-empty', ghost: 'empty', col: 0, row: 0 },
+          { id: 'loaded', col: 1, row: 0, title: '자막 불러옴', tags: [P], st: loaded,
+            desc: 'SRT를 파싱하여 앞의 20개 항목을 미리 보여 주고, 편집 설정 영역이 나타납니다. 프롬프트가 비어 있어서 Analyze는 아직 비활성 상태입니다.',
+            note: '자막의 내용은 사용자가 불러오는 데이터이므로, 이 페이지에서는 "예시 자막 문장 N"이라는 예시 데이터로 채웠습니다.',
+            src: [CEP + 'components/FileSelector.tsx', CEP + 'components/TranscriptPreview.tsx', CEP + 'components/PromptInput.tsx', CEP + 'hooks/useAnalysis.ts', 'app/shared/src/srt-parser.ts'] },
+          { id: 'prompt', col: 2, row: 0, title: '프롬프트 입력', tags: [P], st: withPrompt,
+            desc: '프리셋(훅-전개-결론, 하이라이트, 요약본, 클립용)을 누르면 프롬프트가 채워지고 Analyze가 활성화됩니다. 고급 설정에서 최소 구간 길이·개수·간격을 정합니다.',
+            src: [CEP + 'components/PromptInput.tsx', CEP + 'hooks/useAnalysis.ts', CEP + 'App.tsx'] },
+          { id: 'g-analyzing', ghost: 'analyzing', col: 3, row: 0 }
+        ],
+        edges: [
+          { from: 'g-empty', to: 'loaded', label: 'Browse로 SRT 선택' },
+          { from: 'loaded', to: 'prompt', label: '프리셋 선택 또는 프롬프트 입력' },
+          { from: 'prompt', to: 'g-analyzing', label: 'Analyze (추천 생성)' }
+        ]
+      },
+      {
+        id: 'analyze', no: '03', title: 'AI 분석',
+        desc: '자막과 프롬프트를 AI Service의 /analyze로 보내면, LLM이 남길 구간을 골라서 돌려줍니다.',
+        screens: [
+          { id: 'g-prompt', ghost: 'prompt', col: 0, row: 0 },
+          { id: 'analyzing', col: 1, row: 0, title: '분석 중', tags: [P], st: mix(withPrompt, { analyzing: true, advanced: false }),
+            desc: '분석하는 동안 버튼의 글자가 Analyzing...으로 바뀌고 비활성 상태가 됩니다.',
+            src: [CEP + 'components/ActionButtons.tsx', CEP + 'hooks/useAnalysis.ts', CEP + 'lib/api.ts', 'app/ai-service/src/services/analyze.ts'] },
+          { id: 'result', col: 2, row: 0, title: '분석 결과', tags: [P], st: withResult,
+            desc: '구간의 수, 총 길이, 목표 길이와 함께 구간별 시작·끝·라벨·선택 이유를 표로 보여 줍니다. 결과가 있으면 적용 버튼 두 개가 활성화됩니다.',
+            note: '표의 값은 원본의 Mock 어댑터(LLM 없이 동작하는 기본 모드)의 규칙을 예시 자막에 그대로 적용하여 계산한 것입니다.',
+            src: [CEP + 'components/SegmentList.tsx', CEP + 'components/ActionButtons.tsx', 'app/ai-service/src/llm/mock-adapter.ts', 'app/shared/src/schema-validator.ts'] },
+          { id: 'analyze-error', col: 2, row: 1, title: '분석 실패', tags: [P], st: mix(withPrompt, { advanced: false, error: '분석 실패: Analysis failed' }),
+            desc: '분석에 실패하면 패널의 위쪽에 "분석 실패: (원인)"을 표시합니다. ×를 누르면 오류 표시가 사라집니다.',
+            src: [CEP + 'hooks/useAnalysis.ts', CEP + 'components/StatusBar.tsx', CEP + 'lib/api.ts'] },
+          { id: 'g-apply', ghost: 'preview-ok', col: 3, row: 0 }
+        ],
+        edges: [
+          { from: 'g-prompt', to: 'analyzing', label: 'Analyze (추천 생성)' },
+          { from: 'analyzing', to: 'result', label: '분석 성공' },
+          { from: 'analyzing', to: 'analyze-error', label: '분석 실패' },
+          { from: 'result', to: 'g-apply', label: 'Preview Apply (마커)' }
+        ]
+      },
+      {
+        id: 'apply', no: '04', title: '타임라인에 적용',
+        desc: '분석 결과를 ExtendScript로 Premiere Pro의 활성 시퀀스에 적용합니다. 마커만 만드는 미리 보기와 실제 컷 편집, 두 가지가 있습니다.',
+        screens: [
+          { id: 'g-result', ghost: 'result', col: 0, row: 0 },
+          { id: 'preview-ok', col: 1, row: 0, title: '미리 보기 적용 완료', tags: [P], st: mix(withResult, { success: N + '개 마커가 생성되었습니다' }),
+            desc: 'Preview Apply는 시퀀스를 바꾸지 않고, 구간마다 [AI Cut N] 마커만 만듭니다. 성공 메시지는 3초 뒤에 자동으로 사라집니다.',
+            src: [CEP + 'components/ActionButtons.tsx', CEP + 'components/StatusBar.tsx', CEP + 'lib/premiere.ts', 'app/extendscript/main.jsx'] },
+          { id: 'apply-error', col: 1, row: 1, title: '적용 실패 알림', tags: [S], st: mix(withResult, { applying: true, dialog: { kind: 'alert', text: 'No active sequence' } }),
+            desc: '활성 시퀀스가 없으면 ExtendScript가 돌려준 오류를 alert로 알립니다. 알림을 닫으면 분석 결과가 지워집니다.',
+            note: 'alert 창은 호스트(CEP)가 그리므로, 창의 모양과 버튼의 글자는 근사치입니다. 메시지의 글자만 소스에서 가져왔습니다.',
+            src: [CEP + 'App.tsx', CEP + 'components/ActionButtons.tsx', CEP + 'lib/premiere.ts', 'app/extendscript/main.jsx'] },
+          { id: 'confirm-dup', col: 2, row: 0, title: '실제 적용 확인 (시퀀스 복제)', tags: [S], st: mix(withResult, { dialog: { kind: 'confirm', text: '시퀀스를 복제한 후 컷 편집을 적용합니다. 계속하시겠습니까?' } }),
+            desc: 'Hard Apply를 누르면 먼저 확인을 받습니다. "시퀀스 복제 (안전 모드)"가 켜져 있을 때의 문구입니다.',
+            note: 'confirm 창은 호스트(CEP)가 그리므로, 창의 모양과 버튼의 글자는 근사치입니다. 메시지의 글자만 소스에서 가져왔습니다.',
+            src: [CEP + 'components/ActionButtons.tsx'] },
+          { id: 'confirm-direct', col: 2, row: 1, title: '실제 적용 확인 (직접 적용)', tags: [S], st: mix(withResult, { noDuplicate: true, dialog: { kind: 'confirm', text: '⚠️ 주의: 현재 시퀀스에 직접 컷 편집이 적용됩니다. 계속하시겠습니까?' } }),
+            desc: '"시퀀스 복제 (안전 모드)"를 끄고 Hard Apply를 누르면, 현재 시퀀스가 직접 바뀐다는 경고로 확인을 받습니다.',
+            note: 'confirm 창은 호스트(CEP)가 그리므로, 창의 모양과 버튼의 글자는 근사치입니다. 메시지의 글자만 소스에서 가져왔습니다.',
+            src: [CEP + 'components/ActionButtons.tsx'] },
+          { id: 'hard-ok', col: 3, row: 0, title: '실제 적용 완료', tags: [P], st: mix(withResult, { success: '컷 편집이 적용되었습니다' }),
+            desc: '확인하면 분석 결과의 구간만 남도록 활성 시퀀스에 컷 편집을 적용하고(rippleDelete 옵션), 완료되면 성공 메시지를 표시합니다.',
+            src: [CEP + 'components/ActionButtons.tsx', CEP + 'lib/premiere.ts', 'app/extendscript/main.jsx'] }
+        ],
+        edges: [
+          { from: 'g-result', to: 'preview-ok', label: 'Preview Apply (마커)' },
+          { from: 'g-result', to: 'apply-error', label: '활성 시퀀스 없음' },
+          { from: 'g-result', to: 'confirm-dup', label: 'Hard Apply (컷) · 복제 켬' },
+          { from: 'g-result', to: 'confirm-direct', label: 'Hard Apply (컷) · 복제 끔' },
+          { from: 'confirm-dup', to: 'hard-ok', label: '확인 → 적용 성공' },
+          { from: 'confirm-direct', to: 'hard-ok', label: '확인 → 적용 성공' }
+        ]
+      },
+      {
+        id: 'whisper', no: '05', title: 'Whisper 자막 생성과 편집 모드',
+        desc: 'feature/whisper-transcription 브랜치에서 추가한 화면입니다. 음성·영상 파일에서 자막을 직접 만들고, 공백 제거 모드와 커스텀 편집 모드를 고릅니다.',
+        screens: [
+          { id: 'w-empty', col: 0, row: 0, title: '초기 화면 (Whisper 추가)', tags: [P, B], st: { branch: 'whisper', status: 'connected' },
+            desc: 'SRT 파일 선택의 위에 "음성/영상 파일로 자막 생성" 영역이 추가되었습니다.',
+            src: [CEP + 'App.tsx', CEP + 'components/MediaFileSelector.tsx'] },
+          { id: 'w-busy', col: 1, row: 0, title: '음성 인식 중', tags: [P, B], st: { branch: 'whisper', status: 'connected', media: 'busy' },
+            desc: '파일을 AI Service의 /transcribe로 보내고, 진행 상태("파일 읽는 중...", "AI가 음성을 분석 중...")를 표시합니다.',
+            src: [CEP + 'components/MediaFileSelector.tsx', CEP + 'lib/cep.ts', 'app/ai-service/src/services/transcribe.ts'] },
+          { id: 'w-done', col: 2, row: 0, title: '자막 생성 완료 · 공백 제거 모드', tags: [P, B], st: { branch: 'whisper', status: 'connected', media: 'done', srt: true, mode: 'silence-removal' },
+            desc: '만들어진 자막이 미리 보기에 채워지고, 편집 모드를 고르는 영역이 나타납니다. 기본값인 공백 제거 모드는 프롬프트 없이 바로 분석할 수 있습니다.',
+            note: '자막의 내용과 파일 이름은 예시 데이터입니다.',
+            src: [CEP + 'App.tsx', CEP + 'components/MediaFileSelector.tsx', CEP + 'hooks/useAnalysis.ts'] },
+          { id: 'w-error', col: 2, row: 1, title: '음성 인식 실패 알림', tags: [S, B], st: { branch: 'whisper', status: 'connected', media: 'busy', dialog: { kind: 'alert', text: '음성 인식 실패: Transcription failed' } },
+            desc: '음성 인식에 실패하면 "음성 인식 실패: (원인)"을 alert로 알립니다. 지원하지 않는 형식의 파일을 골랐을 때에도 alert로 알립니다.',
+            note: 'alert 창은 호스트(CEP)가 그리므로, 창의 모양과 버튼의 글자는 근사치입니다. 메시지의 글자만 소스에서 가져왔습니다.',
+            src: [CEP + 'components/MediaFileSelector.tsx', CEP + 'App.tsx'] },
+          { id: 'w-custom', col: 3, row: 0, title: '커스텀 편집 모드', tags: [P, B], st: { branch: 'whisper', status: 'connected', media: 'done', srt: true, mode: 'custom' },
+            desc: '커스텀 편집을 고르면 편집 설정(목표 길이, 프롬프트, 프리셋)이 나타나고, 프롬프트를 입력해야 분석할 수 있습니다.',
+            src: [CEP + 'App.tsx', CEP + 'components/PromptInput.tsx', CEP + 'hooks/useAnalysis.ts'] }
+        ],
+        edges: [
+          { from: 'w-empty', to: 'w-busy', label: 'Browse로 음성·영상 선택' },
+          { from: 'w-busy', to: 'w-done', label: '음성 인식 완료' },
+          { from: 'w-busy', to: 'w-error', label: '음성 인식 실패' },
+          { from: 'w-done', to: 'w-custom', label: '✂️ 커스텀 편집' }
+        ]
+      }
+    ]
+  };
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var D = window.OV;
+  var $ = function (s, el) { return (el || document).querySelector(s); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+
+  // 배치 상수 (보드 좌표, px)
+  var W = D.frame.w, HEAD = 76, DESC = 76, COLGAP = 280, ROWGAP = 84, PADX = 96, PADTOP = 132, PADBOTTOM = 72, SECGAP = 110, TITLEH = 88;
+
+  // ── 색인 ─────────────────────────────────────────────
+  var screens = {};
+  D.sections.forEach(function (sec) {
+    sec.screens.forEach(function (s) { s.sec = sec; if (!s.ghost) screens[s.id] = s; });
+  });
+  var real = function (s) { return s.ghost ? screens[s.ghost] : s; };
+  var realCount = Object.keys(screens).length;
+
+  function frameHTML(s) {
+    var r = real(s);
+    if (D.frame.kind === 'img') return '<img src="' + D.images[r.img] + '" alt="' + esc(r.title) + ' 화면" draggable="false">';
+    return '<div class="scr" inert aria-hidden="true">' + D.render(r) + '</div>';
+  }
+  function tagsHTML(s) {
+    return (s.tags || []).map(function (t) { return '<span class="tag ' + t.c + '">' + esc(t.t) + '</span>'; }).join('');
+  }
+  function frameClass(s) { var t = (real(s).tags || [])[0]; return t ? 'fc' + t.c.slice(1) : 'fcn'; }
+
+  // ── 화면 높이 측정 ───────────────────────────────────
+  var meas = document.createElement('div');
+  meas.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;width:' + W + 'px';
+  document.body.appendChild(meas);
+  Object.keys(screens).forEach(function (id) {
+    var s = screens[id];
+    if (D.frame.h) { s.h = D.frame.h; return; }
+    meas.innerHTML = frameHTML(s);
+    s.h = Math.max(D.frame.minH || 0, Math.ceil(meas.firstElementChild.getBoundingClientRect().height));
+  });
+  meas.remove();
+
+  // ── 구역 안의 배치와 연결선 ──────────────────────────
+  function layoutSection(sec) {
+    var cols = 0, rows = 0, byId = {};
+    sec.screens.forEach(function (s) { cols = Math.max(cols, s.col + 1); rows = Math.max(rows, s.row + 1); byId[s.id] = s; });
+    var rowH = [], rowY = [], r;
+    for (r = 0; r < rows; r++) rowH[r] = 0;
+    sec.screens.forEach(function (s) { rowH[s.row] = Math.max(rowH[s.row], real(s).h); });
+    rowY[0] = PADTOP;
+    for (r = 1; r < rows; r++) rowY[r] = rowY[r - 1] + HEAD + rowH[r - 1] + DESC + ROWGAP;
+    sec.w = PADX * 2 + cols * W + (cols - 1) * COLGAP;
+    sec.h = rowY[rows - 1] + HEAD + rowH[rows - 1] + DESC + PADBOTTOM;
+    sec.screens.forEach(function (s) {
+      s.x = PADX + s.col * (W + COLGAP); s.y = rowY[s.row];
+      s.fy = s.y + HEAD; s.fh = real(s).h;
+      s.ay = Math.min(s.fh, D.frame.anchorH || s.fh) / 2;
+    });
+
+    var edges = (sec.edges || []).map(function (e) { return { from: byId[e.from], to: byId[e.to], label: e.label }; });
+    var outs = {}, ins = {};
+    edges.forEach(function (e) { (outs[e.from.id] = outs[e.from.id] || []).push(e); (ins[e.to.id] = ins[e.to.id] || []).push(e); });
+    Object.keys(outs).forEach(function (k) {
+      outs[k].sort(function (a, b) { return (a.to.row - b.to.row) || (a.to.col - b.to.col); });
+      outs[k].forEach(function (e, i) { e.sy = e.from.fy + e.from.ay + (i - (outs[k].length - 1) / 2) * 44; });
+    });
+    Object.keys(ins).forEach(function (k) {
+      ins[k].sort(function (a, b) { return (a.from.row - b.from.row) || (a.from.col - b.from.col); });
+      ins[k].forEach(function (e, i) { e.ty = e.to.fy + e.to.ay + (i - (ins[k].length - 1) / 2) * 64; });
+    });
+
+    var laneUsed = {}, chanUsed = {};
+    function lane(gap) { // gap g: g번째 열의 왼쪽 틈
+      var i = laneUsed[gap] || 0; laneUsed[gap] = i + 1;
+      var left = gap === 0 ? 0 : PADX + gap * (W + COLGAP) - COLGAP;
+      return left + (gap === 0 ? 20 : 26) + i * 14;
+    }
+    function chan(rowGap) { // rowGap r: r번째 행 위의 틈 (rows이면 마지막 행 아래)
+      var i = chanUsed[rowGap] || 0; chanUsed[rowGap] = i + 1;
+      var mid = rowGap >= rows ? sec.h - PADBOTTOM / 2 : rowY[rowGap] - ROWGAP / 2;
+      return mid + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 12;
+    }
+    var paths = '', labels = '';
+    edges.forEach(function (e) {
+      var sx = e.from.x + W, tx = e.to.x, d, lx, ly;
+      if (e.to.col === e.from.col + 1) {
+        var l = lane(e.to.col);
+        d = 'M ' + sx + ' ' + e.sy + ' H ' + l + ' V ' + e.ty + ' H ' + tx;
+        lx = tx - 104; ly = e.ty;
+      } else {
+        var l1 = lane(e.from.col + 1), l2 = lane(e.to.col);
+        var c = chan(e.from.row === e.to.row ? e.from.row + 1 : Math.max(e.from.row, e.to.row));
+        d = 'M ' + sx + ' ' + e.sy + ' H ' + l1 + ' V ' + c + ' H ' + l2 + ' V ' + e.ty + ' H ' + tx;
+        if (e.to.col === 0) { lx = (l1 + l2) / 2; ly = c; } else { lx = tx - 104; ly = e.ty; }
+      }
+      paths += '<path d="' + d + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" marker-end="url(#ov-arrow)"/>';
+      if (e.label) labels += '<span class="elabel" style="left:' + lx + 'px;top:' + ly + 'px">' + esc(e.label) + '</span>';
+    });
+    sec.svg = '<svg width="' + sec.w + '" height="' + sec.h + '" viewBox="0 0 ' + sec.w + ' ' + sec.h + '" aria-hidden="true">' + paths + '</svg>' + labels;
+  }
+  D.sections.forEach(layoutSection);
+
+  // ── 구역을 보드에 배치 ───────────────────────────────
+  var secById = {}; D.sections.forEach(function (s) { secById[s.id] = s; });
+  var BW = 0, BH = 0, cy = 0;
+  D.rows.forEach(function (row) {
+    var cx = 0, maxH = 0;
+    row.forEach(function (id) {
+      var s = secById[id]; s.x = cx; s.y = cy + TITLEH; cx += s.w + SECGAP; maxH = Math.max(maxH, s.h);
+    });
+    BW = Math.max(BW, cx - SECGAP); cy += TITLEH + maxH + SECGAP;
+  });
+  BH = cy - SECGAP;
+
+  // ── DOM 만들기 ───────────────────────────────────────
+  function cardHTML(s) {
+    var r = real(s), ghost = !!s.ghost;
+    var tags = ghost ? '<span class="tag tn">↗ ' + esc(r.sec.title) + '</span>' : tagsHTML(r);
+    var desc = ghost ? '다른 구역에 있는 화면입니다. 누르면 그 구역으로 이동합니다.' : r.desc;
+    return '<div class="card ' + frameClass(s) + (ghost ? ' ghost' : '') + '" role="button" tabindex="0" data-card="' + s.id + '" data-real="' + r.id + '"' + (ghost ? ' data-ghost="1"' : '') +
+      ' aria-label="' + esc(r.title) + (ghost ? ' (다른 구역으로 이동)' : ' 크게 보기') + '" style="left:' + s.x + 'px;top:' + s.y + 'px;width:' + W + 'px">' +
+      '<span class="head" style="height:' + HEAD + 'px"><span class="tags">' + tags + '</span><span class="title">' + esc(r.title) + '</span></span>' +
+      '<span class="frame" style="height:' + r.h + 'px">' + frameHTML(s) + '</span>' +
+      '<span class="desc">' + esc(desc) + '</span></div>';
+  }
+  function titleCap(sec) { // 제목이 구역의 너비를 넘지 않는 글자 크기
+    var units = 2.2; for (var i = 0; i < sec.title.length; i++) units += sec.title.charCodeAt(i) > 0x2e80 ? 1 : 0.58;
+    return Math.max(40, Math.min(150, Math.floor((sec.w - 60) / units)));
+  }
+  var board = $('#board');
+  board.style.width = BW + 'px'; board.style.height = BH + 'px';
+  board.innerHTML = '<svg width="0" height="0" style="position:absolute"><defs><marker id="ov-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8b93a1"/></marker></defs></svg>' +
+    D.sections.map(function (sec) {
+      return '<section class="sec" data-sec="' + sec.id + '" style="left:' + sec.x + 'px;top:' + sec.y + 'px;width:' + sec.w + 'px;height:' + sec.h + 'px">' +
+        '<h2 style="font-size:min(calc(40px * var(--tb,1)),' + titleCap(sec) + 'px)"><span class="no">' + sec.no + '</span>' + esc(sec.title) + '</h2><p class="sdesc">' + esc(sec.desc) + '</p>' + sec.svg +
+        sec.screens.map(cardHTML).join('') + '</section>';
+    }).join('');
+
+  $('#counts').textContent = '화면 ' + realCount + '개 · 구역 ' + D.sections.length + '개 · 화면을 누르면 크게 볼 수 있습니다';
+  $('#toc').innerHTML = '<p>구역 목차</p>' + D.sections.map(function (sec) {
+    var n = sec.screens.filter(function (s) { return !s.ghost; }).length;
+    return '<button type="button" data-goto="' + sec.id + '"><span class="no">' + sec.no + '</span><span>' + esc(sec.title) + '</span><span class="cnt">' + n + '</span></button>';
+  }).join('');
+
+  // ── 이동과 확대·축소 ─────────────────────────────────
+  var vp = $('#vp'), T = { x: 0, y: 0, k: 1 };
+  function apply(anim) {
+    board.style.transition = anim ? 'transform 280ms' : 'none';
+    board.style.transform = 'translate(' + T.x + 'px,' + T.y + 'px) scale(' + T.k + ')';
+    $('#zoomv').textContent = Math.round(T.k * 100) + '%';
+    board.style.setProperty('--tb', Math.max(1, 0.42 / T.k).toFixed(3));
+    board.style.setProperty('--db', Math.max(1, Math.min(2.2, 0.3 / T.k)).toFixed(3));
+    board.style.setProperty('--xb', Math.max(1, Math.min(1.5, 0.6 / T.k)).toFixed(3));
+  }
+  function fitRect(r, pad, maxK, anim) {
+    var vw = vp.clientWidth, vh = vp.clientHeight;
+    var k = Math.min(maxK, (vw - 2 * pad) / r.w, (vh - 2 * pad) / r.h);
+    T.k = k; T.x = (vw - r.w * k) / 2 - r.x * k; T.y = (vh - r.h * k) / 2 - r.y * k; apply(anim);
+  }
+  function fitAll(anim) { fitRect({ x: 0, y: 0, w: BW, h: BH }, 24, 1, anim); }
+  function zoomAt(cx, cy, f) {
+    var k = Math.max(0.03, Math.min(2.5, T.k * f)), r = k / T.k;
+    T.x = cx - (cx - T.x) * r; T.y = cy - (cy - T.y) * r; T.k = k;
+  }
+  function gotoSection(sec) {
+    fitRect({ x: sec.x - 16, y: sec.y - TITLEH, w: sec.w + 32, h: sec.h + TITLEH + 16 }, 16, 1, true);
+    document.querySelectorAll('#toc button').forEach(function (b) { b.classList.toggle('on', b.dataset.goto === sec.id); });
+  }
+  function locate(id) {
+    var s = screens[id], sec = s.sec, m = 180;
+    fitRect({ x: sec.x + s.x - m, y: sec.y + s.y - 40, w: W + 2 * m, h: HEAD + s.h + DESC + 80 }, 16, 1, true);
+    var el = board.querySelector('[data-card="' + id + '"]');
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  }
+  $('#zin').onclick = function () { zoomAt(vp.clientWidth / 2, vp.clientHeight / 2, 1.25); apply(true); };
+  $('#zout').onclick = function () { zoomAt(vp.clientWidth / 2, vp.clientHeight / 2, 0.8); apply(true); };
+  $('#fit').onclick = function () { fitAll(true); document.querySelectorAll('#toc button').forEach(function (b) { b.classList.remove('on'); }); };
+  $('#toc').onclick = function (e) { var b = e.target.closest('[data-goto]'); if (b) gotoSection(secById[b.dataset.goto]); };
+
+  var pts = new Map(), drag = null, pinch = null, moved = false, downEl = null;
+  function rel(e) { var r = vp.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  vp.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    pts.set(e.pointerId, rel(e));
+    if (pts.size === 1) { drag = { p: rel(e), x: T.x, y: T.y }; moved = false; downEl = e.target; }
+    else if (pts.size === 2) {
+      var a = Array.from(pts.values());
+      pinch = { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), k: T.k }; moved = true;
+    }
+  });
+  vp.addEventListener('pointermove', function (e) {
+    if (!pts.has(e.pointerId)) return;
+    var p = rel(e), prev = pts.get(e.pointerId); pts.set(e.pointerId, p);
+    if (pts.size >= 2 && pinch) {
+      var a = Array.from(pts.values());
+      var d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), mx = (a[0].x + a[1].x) / 2, my = (a[0].y + a[1].y) / 2;
+      T.x += (p.x - prev.x) / 2; T.y += (p.y - prev.y) / 2;
+      zoomAt(mx, my, (pinch.k * d / pinch.d) / T.k); apply(false);
+    } else if (drag) {
+      var dx = p.x - drag.p.x, dy = p.y - drag.p.y;
+      if (!moved && Math.hypot(dx, dy) > 5) { moved = true; vp.classList.add('dragging'); try { vp.setPointerCapture(e.pointerId); } catch (_) {} }
+      if (moved) { T.x = drag.x + dx; T.y = drag.y + dy; apply(false); }
+    }
+  });
+  function up(e) {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (pts.size === 1) { var p = Array.from(pts.values())[0]; drag = { p: p, x: T.x, y: T.y }; pinch = null; return; }
+    if (pts.size === 0) {
+      vp.classList.remove('dragging');
+      if (!moved && e.type === 'pointerup' && downEl) { var c = downEl.closest('[data-card]'); if (c) activate(c); }
+      drag = null; pinch = null; downEl = null;
+    }
+  }
+  vp.addEventListener('pointerup', up); vp.addEventListener('pointercancel', up);
+  vp.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey) { var p = rel(e); zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.01)); }
+    else { T.x -= e.deltaX; T.y -= e.deltaY; }
+    apply(false);
+  }, { passive: false });
+  var gk = 1;
+  vp.addEventListener('gesturestart', function (e) { e.preventDefault(); gk = T.k; });
+  vp.addEventListener('gesturechange', function (e) { e.preventDefault(); var p = rel(e); zoomAt(p.x, p.y, (gk * e.scale) / T.k); apply(false); });
+  vp.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var c = e.target.closest('[data-card]'); if (c) { e.preventDefault(); activate(c); }
+  });
+  function activate(c) {
+    if (c.dataset.ghost) { gotoSection(screens[c.dataset.real].sec); setTimeout(function () { var el = board.querySelector('[data-card="' + c.dataset.real + '"]'); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }, 300); }
+    else openDetail(c.dataset.real);
+  }
+
+  // ── 확대 창 ──────────────────────────────────────────
+  var allEdges = [], seen = {};
+  D.sections.forEach(function (sec) {
+    var byId = {}; sec.screens.forEach(function (s) { byId[s.id] = s; });
+    (sec.edges || []).forEach(function (e) {
+      var f = real(byId[e.from]).id, t = real(byId[e.to]).id, k = f + '|' + t + '|' + e.label;
+      if (!seen[k]) { seen[k] = 1; allEdges.push({ from: f, to: t, label: e.label }); }
+    });
+  });
+  var dlg = $('#dlg'), lastFocus = null;
+  function wayHTML(label, text, id) { return '<button type="button" class="way" data-open="' + id + '"><span class="lb">' + esc(label) + '</span><span class="to">' + esc(text) + '</span></button>'; }
+  function openDetail(id) {
+    var s = screens[id], stack = D.frame.dialog === 'stack';
+    var ins = allEdges.filter(function (e) { return e.to === id; }), outs = allEdges.filter(function (e) { return e.from === id; });
+    var scr;
+    if (D.frame.kind === 'img') scr = '<div class="dlg-screen ' + frameClass(s) + '">' + frameHTML(s) + '</div>';
+    else {
+      var k = Math.min(1.2, (Math.min(window.innerWidth, 900) - 48) / W);
+      scr = '<div class="dlg-screen ' + frameClass(s) + '" style="width:' + Math.round(W * k + 8) + 'px"><div style="width:' + W * k + 'px;height:' + s.h * k + 'px;overflow:hidden"><div style="width:' + W + 'px;transform:scale(' + k + ');transform-origin:0 0">' + frameHTML(s) + '</div></div></div>';
+    }
+    var info = '<div class="dlg-info"><div class="meta">' + tagsHTML(s) + '<span>' + esc(s.sec.no + ' ' + s.sec.title) + '</span></div>' +
+      '<h2 id="dlg-title">' + esc(s.title) + '</h2><p class="d1">' + esc(s.desc) + '</p>' + (s.note ? '<p class="d2">' + esc(s.note) + '</p>' : '') +
+      '<div class="ways"><div><h3>이 화면으로 들어오는 길</h3>' + (ins.length ? ins.map(function (e) { return wayHTML(e.label, screens[e.from].title + '에서', e.from); }).join('') : '<p class="none">연결된 화면이 없습니다.</p>') + '</div>' +
+      '<div><h3>이 화면에서 나가는 길</h3>' + (outs.length ? outs.map(function (e) { return wayHTML(e.label, '→ ' + screens[e.to].title, e.to); }).join('') : '<p class="none">연결된 화면이 없습니다.</p>') + '</div></div>' +
+      '<h3>' + esc(D.srcLabel || '근거로 삼은 소스') + '</h3><ul class="src">' + (s.src || []).map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' +
+      '<div class="acts"><button type="button" data-locate="' + id + '">보드에서 위치 보기</button></div></div>';
+    dlg.innerHTML = '<div class="dlg-box' + (stack ? ' stack' : '') + '">' + scr + info + '</div><button type="button" class="dlg-close" aria-label="닫기">✕</button>';
+    dlg.setAttribute('aria-label', s.title + ' 크게 보기');
+    if (dlg.hidden) lastFocus = document.activeElement;
+    dlg.hidden = false; $('.dlg-close', dlg).focus();
+  }
+  function closeDetail() { dlg.hidden = true; dlg.innerHTML = ''; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  dlg.addEventListener('click', function (e) {
+    var o = e.target.closest('[data-open]'), l = e.target.closest('[data-locate]');
+    if (o) openDetail(o.dataset.open);
+    else if (l) { closeDetail(); locate(l.dataset.locate); }
+    else if (e.target === dlg || e.target.closest('.dlg-close')) closeDetail();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !dlg.hidden) closeDetail(); });
+
+  fitAll(false);
+  (function () {
+    var m = /^#(sec|open)=([\w-]+)$/.exec(location.hash);
+    if (!m) return;
+    if (m[1] === 'sec' && secById[m[2]]) { gotoSection(secById[m[2]]); board.style.transition = 'none'; }
+    if (m[1] === 'open' && screens[m[2]]) openDetail(m[2]);
+  })();
+  var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { fitAll(false); }, 150); });
+  window.OV_API = { open: openDetail, close: closeDetail, fit: fitAll, goto: function (id) { gotoSection(secById[id]); }, state: function () { return { T: T, BW: BW, BH: BH }; } };
+})();
+
+</script>
+</body>
+</html>

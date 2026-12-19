@@ -55,7 +55,7 @@ a{color:inherit}
 .toc .cnt{margin-left:auto;padding-left:8px;font-size:12px;color:var(--text3);font-variant-numeric:tabular-nums}
 .vp{position:relative;flex:1;min-width:0;min-height:0;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .vp.dragging{cursor:grabbing}
-.board{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.board{position:absolute;left:0;top:0;transform-origin:0 0}
 
 /* 구역 */
 .sec{position:absolute;border:2px solid var(--border-strong);border-radius:48px;background:rgba(255,255,255,.6)}
@@ -498,9 +498,30 @@ a{color:inherit}
 
   function frameHTML(s) {
     var r = real(s);
-    if (D.frame.kind === 'img') return '<img src="' + D.images[r.img] + '" alt="' + esc(r.title) + ' 화면" draggable="false">';
+    if (D.frame.kind === 'img') return '<img src="' + D.images[r.img] + '"' + (HI && HI[r.img] ? ' data-hi="' + r.img + '"' : '') + ' alt="' + esc(r.title) + ' 화면" draggable="false">';
     return '<div class="scr" inert aria-hidden="true">' + D.render(r) + '</div>';
   }
+  // ── 원본 해상도 이미지 ───────────────────────────────
+  // 보드에는 가벼운 이미지(D.images, 너비 D.imageLowW)를 넣어 두고, 화면에 그려지는 크기가 그 픽셀 수를 넘을 때에만
+  // 원본 해상도의 파일(D.imagesHi)을 불러와서 바꾼다. 보이지 않게 되거나 충분히 작아지면 가벼운 이미지로 되돌린다.
+  var HI = D.imagesHi, LOW_W = D.imageLowW || 0;
+  function sharpen(img) {
+    var key = img.dataset.hi, r = img.getBoundingClientRect();
+    var seen = r.width > 0 && r.right > 0 && r.bottom > 0 && r.left < window.innerWidth && r.top < window.innerHeight;
+    var need = r.width * (window.devicePixelRatio || 1);
+    if (seen && need > LOW_W * 1.02) {
+      if (img.dataset.q === 'hi') return;
+      img.dataset.q = 'hi';
+      var pre = new Image(), swap = function () { if (img.dataset.q === 'hi' && img.isConnected) img.src = pre.src; };
+      pre.onload = function () { if (pre.decode) pre.decode().then(swap, swap); else swap(); };
+      pre.onerror = function () { if (img.dataset.q === 'hi') img.dataset.q = ''; }; // 불러오지 못하면 가벼운 이미지를 그대로 두고, 다음에 다시 시도한다
+      pre.src = HI[key];
+    } else if (img.dataset.q === 'hi' && (!seen || need < LOW_W * 0.8)) {
+      img.dataset.q = ''; img.src = D.images[key];
+    }
+  }
+  function refine(root) { if (HI) root.querySelectorAll('img[data-hi]').forEach(sharpen); }
+
   function tagsHTML(s) {
     return (s.tags || []).map(function (t) { return '<span class="tag ' + t.c + '">' + esc(t.t) + '</span>'; }).join('');
   }
@@ -621,8 +642,13 @@ a{color:inherit}
   }).join('');
 
   // ── 이동과 확대·축소 ─────────────────────────────────
-  var vp = $('#vp'), T = { x: 0, y: 0, k: 1 };
+  var vp = $('#vp'), T = { x: 0, y: 0, k: 1 }, settleT = 0;
+  // will-change를 계속 켜 두면 브라우저가 처음 그린 배율의 그림을 늘려서 보여 주므로 확대했을 때 흐려진다.
+  // 움직이는 동안에만 켜고, 멈추면 꺼서 현재 배율로 선명하게 다시 그리게 한다.
+  function settle() { board.style.willChange = 'auto'; refine(board); }
   function apply(anim) {
+    board.style.willChange = 'transform';
+    clearTimeout(settleT); settleT = setTimeout(settle, anim ? 440 : 200);
     board.style.transition = anim ? 'transform 280ms' : 'none';
     board.style.transform = 'translate(' + T.x + 'px,' + T.y + 'px) scale(' + T.k + ')';
     $('#zoomv').textContent = Math.round(T.k * 100) + '%';
@@ -739,6 +765,7 @@ a{color:inherit}
     dlg.setAttribute('aria-label', s.title + ' 크게 보기');
     if (dlg.hidden) lastFocus = document.activeElement;
     dlg.hidden = false; $('.dlg-close', dlg).focus();
+    refine(dlg);
   }
   function closeDetail() { dlg.hidden = true; dlg.innerHTML = ''; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
   dlg.addEventListener('click', function (e) {

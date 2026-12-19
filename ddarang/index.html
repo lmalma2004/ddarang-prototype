@@ -1245,5 +1245,30 @@ ${t??Pae}`}function bg(e){A9(e)}async function Kf(e){try{return await navigator.
   update();
 })();
 </script>
+<style>
+/* 한눈에 보기 보드: will-change를 계속 켜 두면 브라우저가 처음 그린 배율의 그림을 늘려서 보여 주므로, 확대했을 때 글자와 그림이 흐려진다. */
+/* 보드가 움직이는 동안에만 켜고, 멈추면 꺼서 현재 배율로 선명하게 다시 그리게 한다. */
+[data-overview-canvas]:not(.sp-moving){will-change:auto!important}
+</style>
+<script>
+(function(){
+  var root=document.getElementById('root'); if(!root||!window.MutationObserver) return;
+  var canvas=null, styleWatch=null, timer=0;
+  function moved(){
+    canvas.classList.add('sp-moving');
+    clearTimeout(timer);
+    timer=setTimeout(function(){ if(canvas) canvas.classList.remove('sp-moving'); }, canvas.style.transition.indexOf('transform')>=0?460:220);
+  }
+  function hook(){
+    var c=root.querySelector('[data-overview-canvas]');
+    if(c===canvas) return;
+    if(styleWatch){ styleWatch.disconnect(); styleWatch=null; }
+    clearTimeout(timer); canvas=c;
+    if(c){ styleWatch=new MutationObserver(moved); styleWatch.observe(c,{attributes:true,attributeFilter:['style']}); }
+  }
+  new MutationObserver(hook).observe(root,{childList:true,subtree:true});
+  hook();
+})();
+</script>
 </body>
 </html>
